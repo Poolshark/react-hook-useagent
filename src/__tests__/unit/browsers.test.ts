@@ -120,19 +120,6 @@ describe("Browser Detection - Specific Browsers", () => {
       expect(result?.name).toBe("Opera12-");
       expect(result?.version).toBe("9.80");
     });
-
-    it("should detect EdgeHTML-based Edge (legacy)", () => {
-      const mockNavigator = {
-        userAgent:
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/64.0.3282.140 Safari/537.36 Edge/18.17763",
-      } as Navigator;
-
-      const result = detectBrowser(mockNavigator);
-
-      // EdgeHTML Edge doesn't have Edg/ pattern, so it might be detected as Chrome
-      // or undefined depending on implementation
-      expect(result).toBeDefined();
-    });
   });
 
   describe("Chrome Disambiguation", () => {

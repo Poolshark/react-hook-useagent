@@ -8,10 +8,11 @@ A modern React Hook for detecting browser, device, and rendering engine informat
 - 🔄 **Automatic Fallback**: Gracefully falls back to User-Agent string parsing for older browsers
 - 🎯 **Accurate Detection**: Supports modern browsers including Edge, Brave, Samsung Internet, Vivaldi, and Arc
 - 📱 **Device Classification**: Distinguishes between mobile phones, tablets, and desktops
+- 🪟 **In-App Browser Detection**: Recognizes Instagram, Facebook, TikTok & other in-app browsers
 - 🔒 **Privacy-Conscious**: Respects browser privacy features with optional high-entropy data requests
 - 🌐 **SSR-Safe**: Handles server-side rendering environments gracefully
 - 📦 **TypeScript Support**: Full type definitions included
-- ⚡ **Performance Optimized**: Single detection per mount, efficient state updates
+- ⚡ **Performance Optimized**: Detects once per page, shares the result across components, no extra render
 
 ## Installation
 
@@ -117,19 +118,21 @@ Available hints:
 - `model` - Device model (e.g., "Pixel 5")
 - `platform` - Detailed platform info
 - `platformVersion` - Platform version
-- `uaFullVersion` - Full browser version
+- `fullVersionList` - Full browser version (preferred)
+- `uaFullVersion` - Full browser version (deprecated by browsers, still supported)
 
 ### SSR (Server-Side Rendering)
 
-The hook is SSR-safe and returns undefined values during server-side rendering:
+The hook is SSR-safe. During server-side rendering and hydration it returns undefined values with `detectionMethod: "ssr"`, then updates with the real values right after hydration. In client-only apps the values are available on the very first render.
 
 ```typescript
-import { useUserAgent, isSSR } from "react-hook-useagent";
+import { useUserAgent } from "react-hook-useagent";
 
 function MyComponent() {
   const agent = useUserAgent();
   
-  if (isSSR()) {
+  // Don't use isSSR() here - it differs between server and hydration and causes a mismatch
+  if (agent.detectionMethod === "ssr") {
     return <div>Loading...</div>;
   }
   
@@ -139,7 +142,7 @@ function MyComponent() {
 
 ### React Server Components (Next.js 13+ App Router)
 
-This hook is marked with `"use client"` and can only be used in Client Components. User-agent detection requires browser APIs (`navigator.userAgent`, `navigator.userAgentData`) that are only available client-side.
+Like any React hook, `useUserAgent` can only be used in Client Components (files marked with `"use client"`). User-agent detection requires browser APIs (`navigator.userAgent`, `navigator.userAgentData`) that are only available client-side.
 
 **Usage in Next.js App Router:**
 
@@ -227,6 +230,9 @@ The `useUserAgent` hook returns an `Agent` object with the following structure:
   };
   detectionMethod?: "client-hints" | "user-agent-string" | "ssr";
   deviceType?: "mobile" | "tablet" | "desktop";
+  inAppBrowser?: "Facebook" | "Instagram" | "TikTok" | "Snapchat" | "LinkedIn" |
+                 "Pinterest" | "X" | "WeChat" | "LINE" | "Google" | "WebView";
+                 // undefined in regular browsers
 }
 ```
 
@@ -344,15 +350,47 @@ if (agent.device?.device === "iPad") {
 
 The library distinguishes Android tablets from phones by checking for "Android" without "Mobile" in the User-Agent string.
 
+## In-App Browsers
+
+Links opened inside apps like Instagram or TikTok load in the app's embedded browser (a WebView), where features such as Google sign-in (`disallowed_useragent`), payments, downloads and pop-ups often don't work. `inAppBrowser` tells you when that happens, so you can ask users to open the page in their real browser:
+
+```typescript
+const { inAppBrowser } = useUserAgent();
+
+if (inAppBrowser) {
+  return <Banner>For the best experience, open this page in Safari or Chrome.</Banner>;
+}
+```
+
+| Value | App |
+|-------|-----|
+| `"Facebook"` | Facebook, Messenger |
+| `"Instagram"` | Instagram |
+| `"TikTok"` | TikTok |
+| `"Snapchat"` | Snapchat |
+| `"LinkedIn"` | LinkedIn |
+| `"Pinterest"` | Pinterest |
+| `"X"` | X (Twitter) |
+| `"WeChat"` | WeChat |
+| `"LINE"` | LINE |
+| `"Google"` | Google app |
+| `"WebView"` | Any other app's embedded browser (Android System WebView or iOS WKWebView) |
+
+**Notes:**
+- Works in all browsers, including Chromium browsers using Client Hints (the app is always identified from the User-Agent string).
+- iOS home-screen web apps are not flagged (detected via `navigator.standalone`).
+- Apps that open links in Safari View Controller or Chrome Custom Tabs (e.g. Gmail, Telegram) send the regular Safari/Chrome User-Agent and are not flagged. These are real browsers, so sign-in and payments work there.
+- In-app browsers on iOS often don't include a browser name, so `browser` can be `undefined` there; `renderingEngine` is still `"WebKit"`.
+
 ## Rendering Engines
 
 Detected rendering engines:
 
 - **Blink**: Chromium-based browsers (Chrome, Edge, Brave, Opera, Vivaldi)
 - **Gecko**: Firefox, Seamonkey
-- **WebKit**: Safari, and every browser on iOS (Chrome, Firefox, Edge)
+- **WebKit**: Safari, every browser on iOS (Chrome, Firefox, Edge), and in-app browsers on Apple devices
 
-**Note**: Modern Edge uses Blink, not EdgeHTML. Legacy EdgeHTML detection is maintained for older Edge versions.
+**Note**: Legacy Edge (EdgeHTML, discontinued in 2021) is not supported.
 
 ## TypeScript Support
 
@@ -365,6 +403,7 @@ import {
   BrowserInfo, 
   DeviceInfo, 
   RenderingEngineInfo,
+  InAppBrowser,
   UseUserAgentOptions 
 } from "react-hook-useagent";
 
@@ -399,7 +438,8 @@ import {
   detectFromClientHints,
   detectBrowser,
   detectDevice,
-  detectRenderingEngine 
+  detectRenderingEngine,
+  detectInAppBrowser
 } from "react-hook-useagent";
 
 // Direct Client Hints detection
@@ -411,27 +451,28 @@ if ('userAgentData' in navigator) {
 const browser = detectBrowser(window.navigator);
 const device = detectDevice(window.navigator);
 const engine = detectRenderingEngine(browser?.name, window.navigator);
+const inApp = detectInAppBrowser(window.navigator);
 ```
 
-## Migration from v1.x
+## Migration from v1.0.x
 
 See [MIGRATION.md](./MIGRATION.md) for detailed migration instructions.
 
-**Quick Summary**: v2.0 is backward compatible. No code changes required for basic usage. New features are opt-in.
+**Quick Summary**: v1.1 is backward compatible. No code changes required for basic usage. New features are opt-in.
 
 ## Performance
 
-- **Single Detection**: Detection runs exactly once per component mount
-- **Efficient Updates**: State updates only occur when agent data changes
-- **No Re-renders**: Optimized comparison prevents unnecessary re-renders
-- **Async Handling**: High-entropy requests don't block initial render
+- **Single Detection**: Detection runs once per page; every component gets the same cached (referentially stable) object
+- **No Extra Render**: In client-rendered apps the data is available on the first render (no empty render followed by an update)
+- **Shared High-Entropy Requests**: `getHighEntropyValues()` is called once per set of hints, no matter how many components ask
+- **Async Handling**: High-entropy requests don't block initial render; low-entropy data is returned meanwhile
 
 ## Best Practices
 
 1. **Prefer Feature Detection**: Use User-Agent detection only when feature detection isn't possible
 2. **Minimize High-Entropy Requests**: Only request detailed data when necessary
 3. **Handle Undefined Values**: Always check for undefined properties
-4. **SSR Awareness**: Use `isSSR()` utility for conditional logic
+4. **SSR Awareness**: In render, check `agent.detectionMethod === "ssr"`; use `isSSR()` only outside of render (e.g. in event handlers or utilities)
 5. **Privacy First**: Be transparent about data collection with users
 
 ## Examples

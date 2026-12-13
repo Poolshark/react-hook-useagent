@@ -59,7 +59,7 @@ export function detectBrowser(navigator: Navigator): BrowserInfo | undefined {
         if (name === "Chrome") {
           // Check if it's actually another Chromium browser
           const isOtherChromium =
-            /Edg\//.test(userAgent) ||
+            /Edg(?:A|iOS)?\//.test(userAgent) ||
             /SamsungBrowser\//.test(userAgent) ||
             /Vivaldi\//.test(userAgent) ||
             /OPR\//.test(userAgent);
@@ -111,10 +111,9 @@ export function detectBrowser(navigator: Navigator): BrowserInfo | undefined {
  * Maps browsers to their rendering engines:
  * - Chromium-based browsers (Chrome, Edge, Brave, Opera, Vivaldi) → Blink
  * - Firefox, Seamonkey → Gecko
- * - Safari → WebKit
- * 
- * Note: Modern Edge uses Blink, not EdgeHTML. EdgeHTML was only used in legacy Edge.
- * 
+ * - Safari, every iOS browser, and unknown browsers on Apple devices
+ *   (in-app WebViews) → WebKit
+ *
  * @see https://en.wikipedia.org/wiki/Browser_engine - Browser engine overview
  * 
  * @param browser - Browser name to map to rendering engine
@@ -132,11 +131,16 @@ export function detectRenderingEngine(
   navigator?: Navigator
 ): RenderingEngineInfo | undefined {
   try {
+    const userAgent = navigator?.userAgent || "";
+
     if (!browser) {
+      // Unknown browsers on Apple devices (e.g. in-app WKWebViews) are always WebKit
+      const webKitMatch = userAgent.match(/AppleWebKit\/([0-9.]+)/);
+      if (webKitMatch && /iPhone|iPad|iPod|Macintosh/.test(userAgent) && !/Chrome\//.test(userAgent)) {
+        return { name: "WebKit", version: webKitMatch[1] };
+      }
       return undefined;
     }
-
-    const userAgent = navigator?.userAgent || "";
 
     // Map browser to rendering engine
     let engineName: "Blink" | "Gecko" | "WebKit" | undefined;

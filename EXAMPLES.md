@@ -184,14 +184,14 @@ function ConditionalHighEntropyExample() {
 ### Basic SSR Handling
 
 ```typescript
-import { useUserAgent, isSSR } from 'react-hook-useagent';
+import { useUserAgent } from 'react-hook-useagent';
 import type { Agent } from 'react-hook-useagent';
 
 function SSRExample() {
   const agent: Agent = useUserAgent();
 
-  // Check if running in SSR
-  if (isSSR()) {
+  // Server render and hydration (don't use isSSR() in render - it causes a hydration mismatch)
+  if (agent.detectionMethod === 'ssr') {
     return <div>Loading...</div>;
   }
 
@@ -207,16 +207,17 @@ function SSRExample() {
 ### SSR with Fallback Content
 
 ```typescript
-import { useUserAgent, isSSR } from 'react-hook-useagent';
+import { useUserAgent } from 'react-hook-useagent';
 
 function SSRFallbackExample() {
   const agent = useUserAgent();
+  const isServer = agent.detectionMethod === 'ssr';
 
-  const browserName = isSSR() 
+  const browserName = isServer
     ? 'Unknown (SSR)' 
     : agent.browser?.name ?? 'Unknown';
 
-  const isMobile = isSSR() 
+  const isMobile = isServer
     ? false 
     : agent.device?.isMobile ?? false;
 
@@ -261,15 +262,15 @@ function NextJSExample() {
 ### Remix SSR Example
 
 ```typescript
-import { useUserAgent, isSSR } from 'react-hook-useagent';
+import { useUserAgent } from 'react-hook-useagent';
 
 export default function RemixExample() {
   const agent = useUserAgent();
 
-  // Remix handles hydration automatically
+  // Render the same markup on the server and during hydration
   return (
     <div>
-      {!isSSR() && (
+      {agent.detectionMethod !== 'ssr' && (
         <>
           <p>Browser: {agent.browser?.name}</p>
           <p>Platform: {agent.device?.platform}</p>

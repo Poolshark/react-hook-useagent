@@ -12,6 +12,19 @@ import type {
 import { detectDeviceFromClientHints, getDeviceTypeClassification } from './device';
 
 /**
+ * High-entropy hints requested when `options.hints` is not specified.
+ * `fullVersionList` replaces the deprecated `uaFullVersion`; both are requested
+ * so browsers that only support one of them still report a full version.
+ */
+export const DEFAULT_HIGH_ENTROPY_HINTS: NonNullable<UseUserAgentOptions['hints']> = [
+  'architecture',
+  'model',
+  'platformVersion',
+  'fullVersionList',
+  'uaFullVersion',
+];
+
+/**
  * Detects browser and device information using User-Agent Client Hints API
  * 
  * This function uses the modern navigator.userAgentData API to extract browser
@@ -257,12 +270,7 @@ async function getHighEntropyData(
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
     // Default hints to request if not specified
-    const hints = options.hints || [
-      'architecture',
-      'model',
-      'platformVersion',
-      'uaFullVersion',
-    ];
+    const hints = options.hints || DEFAULT_HIGH_ENTROPY_HINTS;
 
     // Request high entropy values with timeout
     const highEntropyValues = await Promise.race([
@@ -320,24 +328,19 @@ function mergeHighEntropyData(
     };
   }
   
-  // Update browser info with full version
-  if (agent.browser && highEntropyValues.uaFullVersion) {
+  // Add the full browser version, preferring fullVersionList (uaFullVersion is deprecated).
+  // `version` keeps the major version so it means the same with or without high entropy.
+  const fullVersion =
+    (highEntropyValues.fullVersionList?.length
+      ? extractBrowserFromBrands(highEntropyValues.fullVersionList)?.version
+      : undefined) ?? highEntropyValues.uaFullVersion;
+
+  if (agent.browser && fullVersion) {
     updatedAgent.browser = {
       ...agent.browser,
-      fullVersion: highEntropyValues.uaFullVersion,
+      fullVersion,
     };
   }
-  
-  // If fullVersionList is available, use it to get more accurate browser info
-  if (highEntropyValues.fullVersionList && highEntropyValues.fullVersionList.length > 0) {
-    const browser = extractBrowserFromBrands(highEntropyValues.fullVersionList);
-    if (browser) {
-      updatedAgent.browser = {
-        ...browser,
-        fullVersion: highEntropyValues.uaFullVersion,
-      };
-    }
-  }
-  
+
   return updatedAgent;
 }

@@ -1,12 +1,12 @@
-# Migration Guide: v1.x to v2.0
+# Migration Guide: v1.0.x to v1.1
 
-This guide helps you upgrade from react-hook-useagent v1.x to v2.0.
+This guide helps you upgrade from react-hook-useagent v1.0.x to v1.1.
 
 ## Overview
 
-Version 2.0 modernizes the library to use the W3C User-Agent Client Hints API while maintaining full backward compatibility with v1.x. **No breaking changes** - your existing code will continue to work without modifications.
+Version 1.1 modernizes the library to use the W3C User-Agent Client Hints API while maintaining full backward compatibility with v1.0.x. **No breaking changes** - your existing code will continue to work without modifications.
 
-## What's New in v2.0
+## What's New in v1.1
 
 ### Major Features
 
@@ -43,7 +43,7 @@ Version 2.0 modernizes the library to use the W3C User-Agent Client Hints API wh
 
 ## Breaking Changes
 
-**None!** Version 2.0 is fully backward compatible with v1.x.
+**None!** Version 1.1 is fully backward compatible with v1.0.x.
 
 ## Upgrade Steps
 
@@ -65,7 +65,7 @@ bun update react-hook-useagent
 Your existing code will continue to work without changes:
 
 ```typescript
-// v1.x code - still works in v2.0
+// v1.0.x code - still works in v1.1
 const { device, browser, renderingEngine } = useUserAgent();
 
 console.log(device.isMobile);        // ✅ Works
@@ -98,12 +98,12 @@ console.log(agent.detectionMethod); // "client-hints" or "user-agent-string"
 
 ### Hook Signature
 
-**v1.x:**
+**v1.0.x:**
 ```typescript
 const agent = useUserAgent();
 ```
 
-**v2.0:**
+**v1.1:**
 ```typescript
 // Still works - backward compatible
 const agent = useUserAgent();
@@ -118,28 +118,28 @@ const agent = useUserAgent({
 
 ### Return Type Changes
 
-All v1.x properties remain unchanged. New properties are optional:
+All v1.0.x properties remain unchanged. New properties are optional:
 
-**v1.x Return Type:**
+**v1.0.x Return Type:**
 ```typescript
 {
-  device: {
+  device?: {
     isMobile: boolean;
-    platform: "Android" | "iOS" | "Windows" | "Linux" | "Mac OS";
-    device: "Android" | "iPhone" | "iPad" | "iPod" | "Desktop PC";
+    platform: string;
+    device: string;
   };
-  browser: {
-    name: "Chrome" | "Chromium" | "Firefox" | "Safari" | "Opera15+" | "Opera12-";
+  browser?: {
+    name: string;
     version: string;
   };
-  renderingEngine: {
-    name: "Blink" | "Gecko" | "WebKit" | "EdgeHTML";
+  renderingEngine?: {
+    name: string;
     version: string;
   };
 }
 ```
 
-**v2.0 Return Type:**
+**v1.1 Return Type:**
 ```typescript
 {
   device?: {
@@ -230,7 +230,7 @@ All v1.x properties remain unchanged. New properties are optional:
 - `"Gecko"`
 - `"WebKit"`
 
-**Note:** EdgeHTML and Presto are still detected for legacy browsers but mapped to "Unknown" in the type system.
+**Note:** Legacy Edge (EdgeHTML) is no longer supported.
 
 ## Code Examples
 
@@ -238,7 +238,7 @@ All v1.x properties remain unchanged. New properties are optional:
 
 #### Example 1: Basic Usage
 
-**v1.x:**
+**v1.0.x:**
 ```typescript
 import { useUserAgent } from "react-hook-useagent";
 
@@ -254,7 +254,7 @@ function MyComponent() {
 }
 ```
 
-**v2.0 (same code works):**
+**v1.1 (same code works):**
 ```typescript
 import { useUserAgent } from "react-hook-useagent";
 
@@ -270,11 +270,11 @@ function MyComponent() {
 }
 ```
 
-**Note:** Optional chaining (`?.`) is recommended in v2.0 since properties can be undefined in SSR environments.
+**Note:** Optional chaining (`?.`) is recommended in v1.1 since properties can be undefined in SSR environments.
 
 #### Example 2: Device Detection
 
-**v1.x:**
+**v1.0.x:**
 ```typescript
 function ResponsiveComponent() {
   const { device } = useUserAgent();
@@ -286,7 +286,7 @@ function ResponsiveComponent() {
 }
 ```
 
-**v2.0 (improved):**
+**v1.1 (improved):**
 ```typescript
 function ResponsiveComponent() {
   const { deviceType } = useUserAgent();
@@ -302,7 +302,7 @@ function ResponsiveComponent() {
 
 #### Example 3: Browser-Specific Logic
 
-**v1.x:**
+**v1.0.x:**
 ```typescript
 function BrowserSpecific() {
   const { browser } = useUserAgent();
@@ -313,7 +313,7 @@ function BrowserSpecific() {
 }
 ```
 
-**v2.0 (same code works, now detects more browsers):**
+**v1.1 (same code works, now detects more browsers):**
 ```typescript
 function BrowserSpecific() {
   const { browser } = useUserAgent();
@@ -365,12 +365,12 @@ function DetectionInfo() {
 #### SSR Handling
 
 ```typescript
-import { useUserAgent, isSSR } from "react-hook-useagent";
+import { useUserAgent } from "react-hook-useagent";
 
 function SSRSafeComponent() {
   const agent = useUserAgent();
   
-  if (isSSR()) {
+  if (agent.detectionMethod === "ssr") {
     return <div>Loading...</div>;
   }
   
@@ -386,13 +386,13 @@ function SSRSafeComponent() {
 
 ### Type Imports
 
-**v1.x:**
+**v1.0.x:**
 ```typescript
 import { useUserAgent } from "react-hook-useagent";
 // Types were inferred
 ```
 
-**v2.0:**
+**v1.1:**
 ```typescript
 import { 
   useUserAgent,
@@ -410,7 +410,7 @@ const options: UseUserAgentOptions = { highEntropy: true };
 
 ### Handling Optional Properties
 
-In v2.0, all properties are optional to handle SSR and detection failures:
+As in v1.0.x, all properties are optional to handle SSR and detection failures:
 
 ```typescript
 function SafeComponent() {
@@ -431,13 +431,13 @@ function SafeComponent() {
 
 ### Pattern 1: Mobile Detection
 
-**v1.x:**
+**v1.0.x:**
 ```typescript
 const { device } = useUserAgent();
 const isMobile = device.isMobile;
 ```
 
-**v2.0 (recommended):**
+**v1.1 (recommended):**
 ```typescript
 const { device, deviceType } = useUserAgent();
 const isMobile = device?.isMobile ?? false;
@@ -447,13 +447,13 @@ const isTablet = deviceType === 'tablet';
 
 ### Pattern 2: Platform Detection
 
-**v1.x:**
+**v1.0.x:**
 ```typescript
 const { device } = useUserAgent();
 const isIOS = device.platform === 'iOS';
 ```
 
-**v2.0 (same, with optional chaining):**
+**v1.1 (same, with optional chaining):**
 ```typescript
 const { device } = useUserAgent();
 const isIOS = device?.platform === 'iOS';
@@ -461,7 +461,7 @@ const isIOS = device?.platform === 'iOS';
 
 ### Pattern 3: Browser Version Comparison
 
-**v1.x:**
+**v1.0.x:**
 ```typescript
 const { browser } = useUserAgent();
 const version = parseInt(browser.version);
@@ -470,7 +470,7 @@ if (version < 90) {
 }
 ```
 
-**v2.0 (same, with optional chaining):**
+**v1.1 (same, with optional chaining):**
 ```typescript
 const { browser } = useUserAgent();
 const version = browser?.version ? parseInt(browser.version) : 0;
@@ -483,11 +483,10 @@ if (version < 90) {
 
 ### No Deprecations
 
-All v1.x APIs remain supported. No features have been deprecated.
+All v1.0.x APIs remain supported. No features have been deprecated.
 
 ### Future Considerations
 
-- **EdgeHTML**: While still detected, EdgeHTML is obsolete (legacy Edge only)
 - **Opera12-**: Legacy Opera versions are rarely encountered
 - **Presto**: Legacy Opera rendering engine
 
@@ -497,7 +496,7 @@ These remain in the type system for backward compatibility but are unlikely to b
 
 ### Verification Checklist
 
-- [ ] Install v2.0 package
+- [ ] Install v1.1 package
 - [ ] Run existing tests - all should pass
 - [ ] Verify browser detection works in Chrome, Firefox, Safari, Edge
 - [ ] Test mobile detection on iOS and Android devices
@@ -541,32 +540,17 @@ if (isSSR()) {
 const browserName = agent.browser?.name ?? 'Unknown';
 ```
 
-### Issue: TypeScript errors about optional properties
-
-**Cause:** v2.0 makes all properties optional for safety
-
-**Solution:**
-```typescript
-// Add optional chaining
-agent.browser?.name  // Instead of agent.browser.name
-
-// Or check explicitly
-if (agent.browser) {
-  console.log(agent.browser.name);
-}
-```
-
 ### Issue: Edge detected as Chrome
 
-**Cause:** Detection order issue (should not happen in v2.0)
+**Cause:** Detection order issue (should not happen in v1.1)
 
-**Solution:** Update to latest v2.0 version. Edge detection is prioritized correctly.
+**Solution:** Update to latest v1.1 version. Edge detection is prioritized correctly.
 
 ### Issue: iPad detected as Mac
 
 **Cause:** iPadOS 13+ masquerades as Mac
 
-**Solution:** v2.0 handles this automatically using `maxTouchPoints`. Ensure you're using v2.0+.
+**Solution:** v1.1 handles this automatically using `maxTouchPoints`. Ensure you're using v1.1+.
 
 ## Getting Help
 
@@ -576,14 +560,14 @@ If you encounter issues during migration:
 2. Review the [README.md](./README.md) for updated documentation
 3. Check existing [GitHub Issues](https://github.com/Poolshark/react-hook-useagent/issues)
 4. Open a new issue with:
-   - Your v1.x code
+   - Your v1.0.x code
    - Expected behavior
    - Actual behavior
    - Browser/device information
 
 ## Summary
 
-Version 2.0 is a **non-breaking upgrade** that adds modern features while maintaining full backward compatibility. You can upgrade immediately and adopt new features at your own pace.
+Version 1.1 is a **non-breaking upgrade** that adds modern features while maintaining full backward compatibility. You can upgrade immediately and adopt new features at your own pace.
 
 **Key Takeaways:**
 - ✅ No breaking changes

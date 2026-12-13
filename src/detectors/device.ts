@@ -106,9 +106,13 @@ export function detectDeviceFromUA(navigator: Navigator): DeviceInfo | undefined
       device = isMobile ? "Unknown" : "Desktop PC";
     }
 
-    // If no platform was detected, log in development mode
-    if (platform === "Unknown" && process.env.NODE_ENV === 'development') {
-      console.warn('Unrecognized platform in User-Agent string:', userAgent);
+    if (platform === "Unknown") {
+      // Unknown platforms (e.g. KaiOS, HarmonyOS) still flag phones with "Mobile"
+      isMobile = /Mobile/i.test(userAgent);
+
+      if (process.env.NODE_ENV === 'development') {
+        console.warn('Unrecognized platform in User-Agent string:', userAgent);
+      }
     }
 
     return {

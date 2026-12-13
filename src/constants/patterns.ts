@@ -1,4 +1,4 @@
-import type { BrowserName, RenderingEngine } from "../types";
+import type { BrowserName, InAppBrowser } from "../types";
 
 /**
  * Browser detection patterns for User-Agent string parsing
@@ -33,16 +33,11 @@ export const BROWSER_PATTERNS: Array<{
     pattern: /FxiOS\//,
     versionPattern: /FxiOS\/([0-9.]+)/,
   },
+  // Edge: "Edg/" (desktop), "EdgA/" (Android), "EdgiOS/" (iOS) - must come before Chrome
   {
     name: "Edge",
-    pattern: /EdgiOS\//,
-    versionPattern: /EdgiOS\/([0-9.]+)/,
-  },
-  // Edge Chromium - must come before Chrome
-  {
-    name: "Edge",
-    pattern: /Edg\//,
-    versionPattern: /Edg\/([0-9.]+)/,
+    pattern: /Edg(?:A|iOS)?\//,
+    versionPattern: /Edg(?:A|iOS)?\/([0-9.]+)/,
   },
   // Samsung Internet - must come before Chrome
   {
@@ -101,40 +96,6 @@ export const BROWSER_PATTERNS: Array<{
 ];
 
 /**
- * Rendering engine detection patterns for User-Agent string parsing
- * 
- * Maps User-Agent string patterns to rendering engines:
- * - Blink: Chromium-based browsers (Chrome, Edge, Brave, Opera, Vivaldi)
- * - Gecko: Firefox and Seamonkey
- * - WebKit: Safari
- * 
- * Note: Modern Edge uses Blink, not EdgeHTML. EdgeHTML was only used in legacy Edge (pre-2020).
- * 
- * @see https://en.wikipedia.org/wiki/Browser_engine - Browser engine comparison
- */
-export const ENGINE_PATTERNS: Array<{
-  name: RenderingEngine;
-  pattern: RegExp;
-  versionPattern?: RegExp;
-}> = [
-  {
-    name: "Blink",
-    pattern: /Chrome\//,
-    versionPattern: /Chrome\/([0-9.]+)/,
-  },
-  {
-    name: "Gecko",
-    pattern: /Gecko\//,
-    versionPattern: /Gecko\/([0-9.]+)/,
-  },
-  {
-    name: "WebKit",
-    pattern: /AppleWebKit\//,
-    versionPattern: /AppleWebKit\/([0-9.]+)/,
-  },
-];
-
-/**
  * Chromium-based browsers that use the Blink rendering engine
  * 
  * All these browsers are built on Chromium and use the Blink rendering engine.
@@ -172,3 +133,27 @@ export const GECKO_BROWSERS: BrowserName[] = ["Firefox", "Seamonkey"];
  * @see https://webkit.org/ - WebKit project
  */
 export const WEBKIT_BROWSERS: BrowserName[] = ["Safari"];
+
+/**
+ * In-app browser detection patterns
+ *
+ * Apps that open links in an embedded WebView append their own token to the
+ * User-Agent string. These tokens are present with and without Client Hints.
+ * Order matters: Instagram is checked before Facebook (both are Meta apps).
+ * Facebook Messenger uses the Facebook tokens and is reported as "Facebook".
+ */
+export const IN_APP_PATTERNS: Array<{
+  name: InAppBrowser;
+  pattern: RegExp;
+}> = [
+  { name: "Instagram", pattern: /\bInstagram\b/ },
+  { name: "Facebook", pattern: /\bFB(?:AN|AV|_IAB)\// },
+  { name: "TikTok", pattern: /musical_ly|BytedanceWebview|\bTikTok\b/ },
+  { name: "Snapchat", pattern: /\bSnapchat\// },
+  { name: "LinkedIn", pattern: /\bLinkedInApp\b/ },
+  { name: "Pinterest", pattern: /\bPinterest\// },
+  { name: "X", pattern: /\bTwitter/ },
+  { name: "WeChat", pattern: /\bMicroMessenger\// },
+  { name: "LINE", pattern: /\bLine\// },
+  { name: "Google", pattern: /\bGSA\// },
+];

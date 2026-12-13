@@ -1,10 +1,78 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Agent, UseUserAgentOptions, NavigatorUAData } from "./types";
 import { isSSR } from "./utils/ssr";
-import { areAgentsEqual } from "./utils/comparison";
-import { detectFromClientHints } from "./detectors/clientHints";
+import { detectFromClientHints, DEFAULT_HIGH_ENTROPY_HINTS } from "./detectors/clientHints";
 import { detectBrowser, detectDevice, detectRenderingEngine } from "./detectors/userAgentString";
 import { getDeviceTypeClassification } from "./detectors/device";
+import { detectInAppBrowser } from "./detectors/inApp";
+
+/** Returned on the server and during hydration */
+const SSR_AGENT: Agent = {
+  device: undefined,
+  browser: undefined,
+  renderingEngine: undefined,
+  detectionMethod: "ssr",
+};
+
+// The user agent never changes during a page's lifetime, so detection runs
+// once per page and every component shares the same (stable) result.
+let cachedAgent: Agent | undefined;
+const highEntropyCache = new Map<string, Promise<Agent>>();
+
+function getUserAgentData(): NavigatorUAData | undefined {
+  return (window.navigator as Navigator & { userAgentData?: NavigatorUAData }).userAgentData;
+}
+
+function detectAgent(): Agent {
+  const navigator = window.navigator;
+  const userAgentData = getUserAgentData();
+  // Client Hints don't reveal in-app browsers, so always check the UA string
+  const inAppBrowser = detectInAppBrowser(navigator);
+
+  // Client Hints (Chromium browsers in secure contexts) - synchronous without high entropy
+  if (userAgentData) {
+    return { ...(detectFromClientHints(userAgentData) as Agent), inAppBrowser };
+  }
+
+  // Fallback to User-Agent string parsing (Firefox, Safari, iOS, insecure contexts)
+  const browser = detectBrowser(navigator);
+  const device = detectDevice(navigator);
+
+  return {
+    browser,
+    device,
+    renderingEngine: detectRenderingEngine(browser?.name, navigator),
+    detectionMethod: "user-agent-string",
+    deviceType: device ? getDeviceTypeClassification(device.isMobile, device.device) : undefined,
+    inAppBrowser,
+  };
+}
+
+function getAgent(): Agent {
+  if (isSSR()) return SSR_AGENT;
+  return (cachedAgent ??= detectAgent());
+}
+
+function getServerAgent(): Agent {
+  return SSR_AGENT;
+}
+
+// Nothing to subscribe to: the user agent is static
+function subscribe() {
+  return () => {};
+}
+
+function getHighEntropyAgent(userAgentData: NavigatorUAData, hintsKey: string): Promise<Agent> {
+  let promise = highEntropyCache.get(hintsKey);
+  if (!promise) {
+    const hints = hintsKey.split(",") as NonNullable<UseUserAgentOptions["hints"]>;
+    promise = Promise.resolve(detectFromClientHints(userAgentData, { highEntropy: true, hints })).then(
+      (agent) => ({ ...agent, inAppBrowser: getAgent().inAppBrowser })
+    );
+    highEntropyCache.set(hintsKey, promise);
+  }
+  return promise;
+}
 
 /**
  * -----------------------------------------------------------
@@ -15,108 +83,57 @@ import { getDeviceTypeClassification } from "./detectors/device";
  * using.
  *
  * This hook uses the modern User-Agent Client Hints API when available,
- * falling back to traditional User-Agent string parsing for older browsers.
- * It handles SSR environments gracefully and performs detection exactly
- * once per component mount.
+ * falling back to traditional User-Agent string parsing for other browsers.
+ * Detection runs once per page and the result is shared by all components.
+ * On the client the result is available on the very first render; during
+ * SSR and hydration `detectionMethod` is `"ssr"` and all values are undefined.
  *
  * *Type*: React Hook
  *
  * @param options - Optional configuration for detection behavior
- * @param options.highEntropy - Request detailed device information (requires user permission)
+ * @param options.highEntropy - Request detailed device information (Client Hints only)
  * @param options.hints - Specific high entropy hints to request
  * @returns The user agent object
- * 
+ *
  * @example
  * ```typescript
  * // Basic usage
  * const agent = useUserAgent();
- * 
+ *
  * // With high entropy values
  * const agent = useUserAgent({ highEntropy: true });
- * 
+ *
  * // With specific hints
- * const agent = useUserAgent({ 
- *   highEntropy: true, 
- *   hints: ['architecture', 'model'] 
+ * const agent = useUserAgent({
+ *   highEntropy: true,
+ *   hints: ['architecture', 'model']
  * });
  * ```
  * -----------------------------------------------------------
  */
-export const useUserAgent = (options?: UseUserAgentOptions) => {
-  const [agent, setAgent] = useState<Agent>({
-    device: undefined,
-    browser: undefined,
-    renderingEngine: undefined,
-  });
+export const useUserAgent = (options?: UseUserAgentOptions): Agent => {
+  const agent = useSyncExternalStore(subscribe, getAgent, getServerAgent);
+
+  // Stable string key so a new `hints` array on every render doesn't refetch
+  const hintsKey = options?.highEntropy
+    ? (options.hints ?? DEFAULT_HIGH_ENTROPY_HINTS).join(",")
+    : "";
+  const [highEntropy, setHighEntropy] = useState<{ key: string; agent: Agent }>();
 
   useEffect(() => {
-    // Check if running in SSR environment
-    if (isSSR()) {
-      // Return empty agent data for SSR
-      const ssrAgent: Agent = {
-        device: undefined,
-        browser: undefined,
-        renderingEngine: undefined,
-        detectionMethod: 'ssr',
-      };
-      
-      if (!areAgentsEqual(agent, ssrAgent)) {
-        setAgent(ssrAgent);
-      }
-      return;
-    }
+    const userAgentData = getUserAgentData();
+    if (!hintsKey || !userAgentData) return;
 
-    // Ignore async results that resolve after the component unmounted
+    // Ignore results that resolve after unmount or after the hints changed
     let cancelled = false;
-
-    // Detection runs exactly once per mount
-    const detectAgent = async () => {
-      const navigator = window.navigator;
-      let detectedAgent: Agent;
-
-      // Check if Client Hints API is available
-      const userAgentData = (navigator as any).userAgentData as NavigatorUAData | undefined;
-      
-      if (userAgentData) {
-        // Use Client Hints API as primary detection method
-        const result = detectFromClientHints(userAgentData, options);
-        
-        // Handle both sync and async results
-        if (result instanceof Promise) {
-          detectedAgent = await result;
-        } else {
-          detectedAgent = result;
-        }
-      } else {
-        // Fallback to User-Agent string parsing
-        const browser = detectBrowser(navigator);
-        const device = detectDevice(navigator);
-        const renderingEngine = detectRenderingEngine(browser?.name, navigator);
-        
-        detectedAgent = {
-          browser,
-          device,
-          renderingEngine,
-          detectionMethod: 'user-agent-string',
-          deviceType: device ? getDeviceTypeClassification(device.isMobile, device.device) : undefined,
-        };
-      }
-
-      // Only update state if agent data has changed
-      if (!cancelled && !areAgentsEqual(agent, detectedAgent)) {
-        setAgent(detectedAgent);
-      }
-    };
-
-    detectAgent();
+    getHighEntropyAgent(userAgentData, hintsKey).then((result) => {
+      if (!cancelled) setHighEntropy({ key: hintsKey, agent: result });
+    });
 
     return () => {
       cancelled = true;
     };
+  }, [hintsKey]);
 
-    // Empty dependency array ensures detection runs exactly once per mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return agent;
+  return highEntropy?.key === hintsKey ? highEntropy.agent : agent;
 };

@@ -115,6 +115,14 @@ export type { Device } from "./types";
 export type { RenderingEngine } from "./types";
 
 /**
+ * In-app browser literal type
+ *
+ * Includes: Facebook, Instagram, TikTok, Snapchat, LinkedIn, Pinterest, X,
+ * WeChat, LINE, Google, and WebView (unidentified embedded browser)
+ */
+export type { InAppBrowser } from "./types";
+
+/**
  * User-Agent Client Hints API interface
  * 
  * TypeScript interface for the navigator.userAgentData object.
@@ -367,3 +375,23 @@ export { isIPad } from "./detectors/device";
  * ```
  */
 export { isAndroidTablet } from "./detectors/device";
+
+/**
+ * Detects whether the page runs inside an app's embedded browser
+ *
+ * Low-level function for in-app browser detection (Instagram, Facebook,
+ * TikTok, ...). The useUserAgent hook exposes the same value as `inAppBrowser`.
+ *
+ * @param navigator - The Navigator object
+ * @returns The app name, "WebView" for an unidentified embedded browser, or undefined
+ *
+ * @example
+ * ```typescript
+ * import { detectInAppBrowser } from 'react-hook-useagent';
+ *
+ * if (detectInAppBrowser(window.navigator)) {
+ *   // Suggest opening the page in Safari / Chrome
+ * }
+ * ```
+ */
+export { detectInAppBrowser } from "./detectors/inApp";

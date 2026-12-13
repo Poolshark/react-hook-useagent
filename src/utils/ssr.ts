@@ -23,19 +23,9 @@
  * const userAgent = window.navigator.userAgent;
  * ```
  * 
- * @example
- * ```typescript
- * // Next.js usage
- * function MyComponent() {
- *   if (isSSR()) {
- *     return <div>Loading...</div>;
- *   }
- *   
- *   // Client-side only code
- *   const agent = useUserAgent();
- *   return <div>{agent.browser?.name}</div>;
- * }
- * ```
+ * Note: don't use this inside a component's render to choose what to render -
+ * it returns different values on the server and during hydration, which causes
+ * a hydration mismatch. In render, check `agent.detectionMethod === "ssr"` instead.
  */
 export function isSSR(): boolean {
   // Check if window is undefined (most reliable SSR detection)

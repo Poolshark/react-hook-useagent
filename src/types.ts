@@ -82,10 +82,24 @@ export interface RenderingEngineInfo {
   version: string;
 }
 
+// In-app browsers (apps that open links in an embedded WebView)
+export type InAppBrowser =
+  | "Facebook"
+  | "Instagram"
+  | "TikTok"
+  | "Snapchat"
+  | "LinkedIn"
+  | "Pinterest"
+  | "X"
+  | "WeChat"
+  | "LINE"
+  | "Google"
+  | "WebView";
+
 // Hook options
 export interface UseUserAgentOptions {
   highEntropy?: boolean;
-  hints?: Array<'architecture' | 'model' | 'platform' | 'platformVersion' | 'uaFullVersion'>;
+  hints?: Array<'architecture' | 'model' | 'platform' | 'platformVersion' | 'fullVersionList' | 'uaFullVersion'>;
 }
 
 // Main Agent type
@@ -95,6 +109,8 @@ export interface Agent {
   renderingEngine?: RenderingEngineInfo;
   detectionMethod?: 'client-hints' | 'user-agent-string' | 'ssr';
   deviceType?: 'mobile' | 'tablet' | 'desktop';
+  /** Set when the page runs inside an app's embedded browser, undefined in normal browsers */
+  inAppBrowser?: InAppBrowser;
 }
 
 // Legacy export for backward compatibility

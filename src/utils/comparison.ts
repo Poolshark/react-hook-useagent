@@ -33,7 +33,10 @@ export function areAgentsEqual(a: Agent, b: Agent): boolean {
   
   // Compare device type
   if (a.deviceType !== b.deviceType) return false;
-  
+
+  // Compare in-app browser
+  if (a.inAppBrowser !== b.inAppBrowser) return false;
+
   // Compare device info
   if (!areDeviceInfoEqual(a.device, b.device)) return false;
   

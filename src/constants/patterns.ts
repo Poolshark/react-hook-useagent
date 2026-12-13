@@ -21,6 +21,23 @@ export const BROWSER_PATTERNS: Array<{
   pattern: RegExp;
   versionPattern?: RegExp;
 }> = [
+  // iOS browsers (all WebKit under the hood) use their own tokens and no
+  // "Version/" token - must come before Safari, which they also contain
+  {
+    name: "Chrome",
+    pattern: /CriOS\//,
+    versionPattern: /CriOS\/([0-9.]+)/,
+  },
+  {
+    name: "Firefox",
+    pattern: /FxiOS\//,
+    versionPattern: /FxiOS\/([0-9.]+)/,
+  },
+  {
+    name: "Edge",
+    pattern: /EdgiOS\//,
+    versionPattern: /EdgiOS\/([0-9.]+)/,
+  },
   // Edge Chromium - must come before Chrome
   {
     name: "Edge",
@@ -132,6 +149,8 @@ export const CHROMIUM_BROWSERS: BrowserName[] = [
   "Brave",
   "Samsung Internet",
   "Vivaldi",
+  "Arc",
+  "Opera",
   "Opera15+",
 ];
 

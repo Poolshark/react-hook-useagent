@@ -113,10 +113,17 @@ function extractLowEntropyData(userAgentData: NavigatorUAData): Agent {
   try {
     const browser = extractBrowserFromBrands(userAgentData.brands);
     const device = detectDeviceFromClientHints(userAgentData);
-    
+    // Only Chromium-based browsers implement Client Hints, so the engine is
+    // always Blink and its version matches the "Chromium" brand version
+    const chromiumBrand = userAgentData.brands?.find(b => b.brand === 'Chromium');
+
     return {
       browser,
       device,
+      renderingEngine: {
+        name: 'Blink',
+        version: chromiumBrand?.version ?? browser?.version ?? 'Unknown',
+      },
       detectionMethod: 'client-hints',
       deviceType: getDeviceTypeClassification(device.isMobile, device.device),
     };
@@ -247,6 +254,7 @@ async function getHighEntropyData(
   lowEntropyAgent: Agent,
   options: UseUserAgentOptions
 ): Promise<Agent> {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
     // Default hints to request if not specified
     const hints = options.hints || [
@@ -255,13 +263,13 @@ async function getHighEntropyData(
       'platformVersion',
       'uaFullVersion',
     ];
-    
+
     // Request high entropy values with timeout
     const highEntropyValues = await Promise.race([
       userAgentData.getHighEntropyValues(hints),
-      new Promise<null>((_, reject) =>
-        setTimeout(() => reject(new Error('Timeout')), 5000)
-      ),
+      new Promise<null>((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('Timeout')), 5000);
+      }),
     ]) as UADataValues | null;
     
     if (!highEntropyValues) {
@@ -277,6 +285,8 @@ async function getHighEntropyData(
       console.warn('Failed to retrieve high entropy values:', error);
     }
     return lowEntropyAgent;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 

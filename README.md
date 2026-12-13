@@ -33,6 +33,8 @@ yarn add react-hook-useagent
 bun add react-hook-useagent
 ```
 
+Requires React 18 or 19.
+
 ## Quick Start
 
 ```typescript
@@ -265,8 +267,11 @@ The [User-Agent Client Hints API](https://wicg.github.io/ua-client-hints/) is a 
 | Samsung Internet 15+ | ✅ Yes | ✅ Yes |
 | Firefox | ❌ No | ❌ No |
 | Safari | ❌ No | ❌ No |
+| Any browser on iOS | ❌ No | ❌ No |
 
-**Note**: When Client Hints is not available, the library automatically falls back to User-Agent string parsing, ensuring compatibility with all browsers.
+**Note**: When Client Hints is not available, the library automatically falls back to User-Agent string parsing, ensuring compatibility with all browsers. Firefox and Safari are fully detected this way (browser, version, platform, device and rendering engine).
+
+**iOS**: Chrome (`CriOS`), Firefox (`FxiOS`) and Edge (`EdgiOS`) on iPhone/iPad are reported with their own name and version, but with the **WebKit** rendering engine, since Apple requires all iOS browsers to use WebKit.
 
 ### Privacy Implications
 
@@ -345,7 +350,7 @@ Detected rendering engines:
 
 - **Blink**: Chromium-based browsers (Chrome, Edge, Brave, Opera, Vivaldi)
 - **Gecko**: Firefox, Seamonkey
-- **WebKit**: Safari
+- **WebKit**: Safari, and every browser on iOS (Chrome, Firefox, Edge)
 
 **Note**: Modern Edge uses Blink, not EdgeHTML. Legacy EdgeHTML detection is maintained for older Edge versions.
 

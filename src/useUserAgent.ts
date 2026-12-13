@@ -66,6 +66,9 @@ export const useUserAgent = (options?: UseUserAgentOptions) => {
       return;
     }
 
+    // Ignore async results that resolve after the component unmounted
+    let cancelled = false;
+
     // Detection runs exactly once per mount
     const detectAgent = async () => {
       const navigator = window.navigator;
@@ -100,13 +103,17 @@ export const useUserAgent = (options?: UseUserAgentOptions) => {
       }
 
       // Only update state if agent data has changed
-      if (!areAgentsEqual(agent, detectedAgent)) {
+      if (!cancelled && !areAgentsEqual(agent, detectedAgent)) {
         setAgent(detectedAgent);
       }
     };
 
     detectAgent();
-    
+
+    return () => {
+      cancelled = true;
+    };
+
     // Empty dependency array ensures detection runs exactly once per mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

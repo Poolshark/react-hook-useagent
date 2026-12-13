@@ -141,7 +141,10 @@ export function detectRenderingEngine(
     // Map browser to rendering engine
     let engineName: "Blink" | "Gecko" | "WebKit" | undefined;
 
-    if (CHROMIUM_BROWSERS.includes(browser)) {
+    // Every browser on iOS (Chrome, Firefox, Edge) is required to use WebKit
+    if (/(CriOS|FxiOS|EdgiOS)\//.test(userAgent)) {
+      engineName = "WebKit";
+    } else if (CHROMIUM_BROWSERS.includes(browser)) {
       engineName = "Blink";
     } else if (GECKO_BROWSERS.includes(browser)) {
       engineName = "Gecko";
